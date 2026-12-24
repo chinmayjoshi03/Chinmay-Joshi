@@ -12,9 +12,9 @@ export const profile = {
   location: "Pune, India",
   bio: [
     "I'm an IT engineering student at I2IT Pune (B.E. 2027, CGPA 8.54) who builds production web and mobile apps, real-time systems and AI-powered products.",
-    "Across three internships I've shipped React Native apps to the Play Store and App Store, built WebSocket chat servers and short-video feeds, and wired LLMs into real user workflows. Outside work I build DeFi infrastructure, ML pipelines and hackathon projects.",
+    "Right now I'm an AI intern at Bruviti AI. Before that, across three internships, I shipped React Native apps to the Play Store and App Store, built WebSocket chat servers and short-video feeds, and wired LLMs into real user workflows. Outside work I build DeFi infrastructure, ML pipelines and hackathon projects.",
   ],
-  currentQuest: "Final year, 2027 grad · open to SDE and AI/ML roles",
+  currentQuest: "AI Intern at Bruviti AI · final year, 2027 grad · open to SDE and AI/ML roles",
   stats: [
     { label: "Mobile", value: 94 },
     { label: "AI / ML", value: 86 },
@@ -115,6 +115,12 @@ export const missions: Mission[] = [
 export type Milestone = { period: string; title: string; place: string; note: string };
 
 export const path: Milestone[] = [
+  {
+    period: "Present",
+    title: "AI Intern",
+    place: "Bruviti AI",
+    note: "Where I'm working now, alongside my final year.",
+  },
   {
     period: "Nov 2025 — Mar 2026",
     title: "Software Engineering Intern",

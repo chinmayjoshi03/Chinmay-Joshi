@@ -10,9 +10,15 @@ export function Hero() {
 
   useEffect(() => {
     const ready = () => void window.dispatchEvent(new Event("kaminari:ready"));
+    // everything is on screen: Raikō says hi (RaikoController)
+    const revealed = () => void window.dispatchEvent(new Event("kaminari:revealed"));
     if (prefersReducedMotion()) {
-      window.addEventListener("kaminari:reveal", ready, { once: true });
-      return () => window.removeEventListener("kaminari:reveal", ready);
+      const show = () => {
+        ready();
+        revealed();
+      };
+      window.addEventListener("kaminari:reveal", show, { once: true });
+      return () => window.removeEventListener("kaminari:reveal", show);
     }
     const el = ref.current!;
     const name = el.querySelector<HTMLElement>(".hero__name")!;
@@ -51,6 +57,7 @@ export function Hero() {
           gsap.set(name, { clearProps: "clipPath,filter,transform" });
           name.style.animation = "";
           gsap.set(rest, { clearProps: "transform" });
+          revealed();
         });
     };
     window.addEventListener("kaminari:reveal", intro, { once: true });

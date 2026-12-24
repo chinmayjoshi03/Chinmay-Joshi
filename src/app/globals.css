@@ -119,7 +119,8 @@ a { color: inherit; }
   position: fixed; inset: 0; pointer-events: none; z-index: 1;
   background: radial-gradient(260px circle at var(--gx, 50%) var(--gy, 40%), #ffd21f14, transparent 70%);
 }
-main { position: relative; z-index: 2; }
+/* clip: anything animating in from the side must not widen the page (phones zoom out to fit it, which misplaces Raikō) */
+main { position: relative; z-index: 2; overflow-x: clip; }
 
 /* ── opening curtain: blank background that Raikō slashes apart ── */
 .intro { position: fixed; inset: 0; z-index: 55; overflow: hidden; }
@@ -186,7 +187,7 @@ html.is-dragging, html.is-dragging * { user-select: none; cursor: grabbing !impo
 .hero__content { position: relative; z-index: 2; width: 100%; display: grid; gap: 18px; }
 .hero__eyebrow { color: var(--volt); }
 .hero__name {
-  font-size: clamp(54px, 11vw, 168px); letter-spacing: -0.01em;
+  font-size: clamp(min(54px, 14vw), 11vw, 168px); letter-spacing: -0.01em;
   text-shadow: 0 0 40px #0c0b09;
   animation: name-charge 5s steps(1) infinite;
 }
@@ -300,6 +301,21 @@ html.is-dragging, html.is-dragging * { user-select: none; cursor: grabbing !impo
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.001ms !important; animation-iteration-count: 1 !important; transition-duration: 0.001ms !important; }
+}
+
+/* ── phones ── */
+/* he stands bottom right in the hero, so the scroll hint moves left */
+@media (max-width: 719px) { .hud--br { right: auto; left: var(--gutter); } }
+/* touch devices: fixed-height canvases (no resize when the browser bars slide) and no full-screen blurs */
+@media (hover: none) and (pointer: coarse) {
+  .stage3d, .lightning { bottom: auto; height: 100vh; height: 100lvh; }
+  .cursor-glow { display: none; }
+  .flash { mix-blend-mode: normal; }
+  .panel { backdrop-filter: none; background: var(--ink-2); }
+  .intro__piece { filter: none; }
+  .intro__seam-glow { filter: none; opacity: 0.45; }
+  .intro__seam-glow.is-flurry { opacity: 0.35; }
+  .intro__seam-glow.is-finisher { opacity: 0.6; }
 }
 
 /* ── opening chant subtitles: plain movie-style captions ── */

@@ -1,6 +1,9 @@
 /** Decides once per page whether the 3D (WebGL) presentation is used. */
 import { prefersReducedMotion } from "./fx";
 
+/** Phones and tablets: draw fewer pixels and skip the priciest effects. */
+export const isTouch = () => typeof window !== "undefined" && window.matchMedia("(hover: none) and (pointer: coarse)").matches;
+
 let cached: boolean | null = null;
 
 export function canUse3D(): boolean {

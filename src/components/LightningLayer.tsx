@@ -2,6 +2,7 @@
 /** Full-screen canvas for bolts (incl. arcs around the hero name), a white flash overlay, cursor glow and screen shake. */
 import { useEffect, useRef } from "react";
 import { fx, prefersReducedMotion, type BoltRequest } from "@/lib/fx";
+import { isTouch } from "@/lib/gl";
 
 type Bolt = { pts: [number, number][]; branches: [number, number][][]; life: number; width: number };
 
@@ -30,15 +31,20 @@ export function LightningLayer() {
     const cv = canvasRef.current!;
     const ctx = cv.getContext("2d")!;
     const reduce = prefersReducedMotion();
+    const lite = isTouch(); // canvas blur is very slow on phones: use a wide faint stroke for the glow
+    let dirty = false;
     let W = 0;
     let H = 0;
     let bolts: Bolt[] = [];
     let raf = 0;
 
     const size = () => {
-      const d = Math.min(window.devicePixelRatio || 1, 2);
-      W = window.innerWidth;
-      H = window.innerHeight;
+      const d = Math.min(window.devicePixelRatio || 1, lite ? 1.5 : 2);
+      const w = window.innerWidth;
+      const h = cv.clientHeight || window.innerHeight; // 100lvh on touch, so browser bars don't resize it
+      if (w === W && h === H) return;
+      W = w;
+      H = h;
       cv.width = W * d;
       cv.height = H * d;
       ctx.setTransform(d, 0, 0, d, 0, 0);
@@ -61,9 +67,16 @@ export function LightningLayer() {
       ctx.globalAlpha = alpha;
       ctx.beginPath();
       pts.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
-      ctx.shadowColor = "#ffd21f";
-      ctx.shadowBlur = 22;
       ctx.strokeStyle = "#ffd21f";
+      if (lite) {
+        ctx.globalAlpha = alpha * 0.22;
+        ctx.lineWidth = w * 3.2;
+        ctx.stroke();
+        ctx.globalAlpha = alpha;
+      } else {
+        ctx.shadowColor = "#ffd21f";
+        ctx.shadowBlur = 22;
+      }
       ctx.lineWidth = w;
       ctx.stroke();
       ctx.shadowBlur = 0;
@@ -73,7 +86,8 @@ export function LightningLayer() {
     };
 
     const draw = () => {
-      ctx.clearRect(0, 0, W, H);
+      if (dirty) ctx.clearRect(0, 0, W, H);
+      dirty = bolts.length > 0;
       ctx.lineJoin = "miter";
       for (const b of bolts) {
         stroke(b.pts, b.width, b.life);

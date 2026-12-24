@@ -15,6 +15,7 @@ import { MOVE_MS } from "./types";
 import { Bolts, Pulses, Sparks } from "@/three/fx3d";
 import { COLORS, GLOW, dotTexture, shadowTexture, textTexture } from "@/three/toon";
 import { fx } from "@/lib/fx";
+import { isTouch } from "@/lib/gl";
 
 const FOV = 35;
 const THANKS_W = 320; // "Thank you!" caption canvas width (128 tall)
@@ -40,6 +41,9 @@ export class RaikoStage implements CharacterSlot {
   /** dragging: pendulum hanging from the grab point (world px). theta = swing angle, omega = its rate */
   private hang = { on: false, pivot: new THREE.Vector3(), theta: 0, omega: 0, lastX: 0, lastV: 0, acc: 0, since: 0, nextWriggle: 0 };
   private clock = 0;
+  /** touch devices: lower resolution, and half the frame rate while he naps */
+  private lite = isTouch();
+  private skipped = 0;
   private waving = false;
   /** skipping back home after being dropped */
   private walking: { to: Point; resolve: () => void } | null = null;
@@ -61,7 +65,7 @@ export class RaikoStage implements CharacterSlot {
 
   constructor(canvas: HTMLCanvasElement) {
     this.renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true });
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, this.lite ? 1.5 : 2));
 
     this.scene.add(new THREE.HemisphereLight(0xffffff, 0x554466, 1.5));
     const sun = new THREE.DirectionalLight(0xffffff, 1.9);
@@ -435,21 +439,30 @@ export class RaikoStage implements CharacterSlot {
   }
 
   private resize() {
-    this.W = window.innerWidth;
-    this.H = window.innerHeight;
+    // on touch the canvas is 100lvh tall (globals.css), so the browser's bars sliding away don't resize it
+    const W = window.innerWidth;
+    const H = this.renderer.domElement.clientHeight || window.innerHeight;
+    if (W === this.W && H === this.H) return; // reallocating the canvas mid-scroll stutters
+    this.W = W;
+    this.H = H;
     this.renderer.setSize(this.W, this.H, false);
     this.camera.aspect = this.W / this.H;
     // distance at which one world unit on z=0 is exactly one CSS pixel
     this.camera.position.set(0, 0, this.H / 2 / Math.tan(THREE.MathUtils.degToRad(FOV / 2)));
     this.camera.updateProjectionMatrix();
-    const height = Math.min(210, Math.max(118, this.W * 0.13));
+    const height = Math.min(210, Math.max(this.W < 480 ? 104 : 118, this.W * 0.13));
     this.scale = height / MODEL_HEIGHT;
     this.bolts.setResolution(this.W, this.H);
   }
 
   private frame = (time: number, deltaMs: number) => {
     if (document.hidden) return;
-    const dt = Math.min(0.05, deltaMs / 1000);
+    if (this.lite && this.move === "sleep" && !this.skipped) {
+      this.skipped = deltaMs;
+      return;
+    }
+    const dt = Math.min(0.05, (deltaMs + this.skipped) / 1000);
+    this.skipped = 0;
     const { rig, scale } = this;
     const asleep = this.move === "sleep";
 

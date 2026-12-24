@@ -3,6 +3,7 @@
  * Drives the character slot from page events:
  * - opening        → asleep alone on a blank screen → wakes → two slashes → an accelerating flurry of cuts
  *                    → angry charge-up → one huge slash → the screen falls apart → lands in the hero
+ * - hero revealed  → once the name and everything else is in, turns to you and waves "Hii!"
  * - section enter  → (wake) → strike to that section's anchor → land → ready
  * - 6s idle        → sleep (music ducks)
  * - press + drag  → picked up by the scruff, swings and struggles; let go → falls, lands,
@@ -90,7 +91,15 @@ export function RaikoController() {
       const mobile = window.innerWidth < 720;
       // on phones keep him small in the bottom corners
       const x = mobile && a.x !== 0.5 ? (a.x < 0.5 ? 0.18 : 0.82) : a.x;
-      return { x: window.innerWidth * x, y: window.innerHeight * (mobile ? 0.97 : a.y) };
+      return { x: window.innerWidth * x, y: window.innerHeight * (mobile ? 0.96 : a.y) };
+    };
+
+    // the window changed size while he was mid-move (phone browser bars do this): put him where he belongs now
+    let resized = false;
+    const settle = () => {
+      if (!resized) return;
+      resized = false;
+      raiko.place(anchorPoint(current));
     };
 
     // he walks back home after being dragged away; no idle napping mid-walk
@@ -145,6 +154,7 @@ export function RaikoController() {
       await raiko.land();
       await raiko.ready();
       busy = false;
+      settle();
       resetIdle();
       if (queued !== null && queued !== current) {
         const next = queued;
@@ -171,6 +181,7 @@ export function RaikoController() {
       await new Promise<void>((r) => setTimeout(r, 1200)); // hold the bow while the thanks shows
       await raiko.ready();
       busy = false;
+      settle();
       resetIdle();
       if (queued !== null && queued !== current) {
         const next = queued;
@@ -284,10 +295,31 @@ export function RaikoController() {
     const onEnter = () => {
       entered = true;
       busy = false;
+      settle();
       resetIdle();
       checkSection();
     };
     window.addEventListener("kaminari:ready", onEnter);
+
+    // Once the whole hero is in, he says hi. Not marked busy, so scrolling or grabbing him interrupts it.
+    let greetTimer = 0;
+    const greet = async () => {
+      const free = () => entered && !busy && !hovering && current === 0;
+      if (!free()) return;
+      resetIdle();
+      await wake();
+      if (!free()) return;
+      const p = raiko.position;
+      // toward the page; the 2D sprite has "hi!" drawn in, so it must face right or the text is mirrored
+      const x = raiko.wave ? window.innerWidth / 2 : p.x + 1;
+      slot.current?.look({ x, y: p.y }); // straight to the slot: no shy sound
+      if (raiko.wave) raiko.wave();
+      else sfx("wave-hi", 0.7); // the 2D look sprite already says "hi!"
+      greetTimer = window.setTimeout(() => {
+        if (free() && raiko.state === "look") void raiko.ready();
+      }, 2600);
+    };
+    window.addEventListener("kaminari:revealed", greet);
 
     const onScroll = () => {
       checkSection();
@@ -439,7 +471,8 @@ export function RaikoController() {
     };
 
     const onResize = () => {
-      if (!busy) raiko.place(anchorPoint(current));
+      resized = true;
+      if (!busy) settle();
     };
 
     window.addEventListener("scroll", onScroll, { passive: true });
@@ -456,6 +489,8 @@ export function RaikoController() {
     return () => {
       window.removeEventListener("kaminari:entered", opening);
       window.removeEventListener("kaminari:ready", onEnter);
+      window.removeEventListener("kaminari:revealed", greet);
+      window.clearTimeout(greetTimer);
       window.removeEventListener("scroll", onScroll);
       window.removeEventListener("pointermove", onMove);
       window.removeEventListener("pointerdown", onDown);
