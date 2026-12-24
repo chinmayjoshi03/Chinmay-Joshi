@@ -37,7 +37,7 @@ export function Contact() {
         <ul className="contact__links">
           {contact.links.map((l) => (
             <li key={l.label}>
-              <a href={l.href} target={l.href.startsWith("http") ? "_blank" : undefined} rel="noreferrer" onClick={bow}>
+              <a href={l.href} target="_blank" rel="noreferrer" onClick={bow}>
                 <span>{l.label}</span>
                 <span aria-hidden="true">↗</span>
               </a>
